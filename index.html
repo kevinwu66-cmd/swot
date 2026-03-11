@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SWOT 戰情室：動態決策解謎</title>
+    <style>
+        :root {
+            --s-color: #3b82f6; /* Blue */
+            --w-color: #eab308; /* Yellow */
+            --o-color: #22c55e; /* Green */
+            --t-color: #ef4444; /* Red */
+            --bg-dark: #0f172a;
+            --panel-bg: #1e293b;
+            --text-light: #f8fafc;
+        }
+
+        body {
+            font-family: 'Segoe UI', "Microsoft JhengHei", sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+        }
+
+        header {
+            text-align: center;
+            border-bottom: 2px solid #334155;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+
+        .dashboard {
+            display: flex;
+            justify-content: space-between;
+            background: var(--panel-bg);
+            padding: 15px 30px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border: 1px solid #334155;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+
+        #timer {
+            color: var(--o-color);
+            font-size: 1.5rem;
+        }
+        .timer-danger {
+            color: var(--t-color) !important;
+            animation: pulse 0.5s infinite alternate;
+        }
+
+        @keyframes pulse {
+            from { transform: scale(1); }
+            to { transform: scale(1.1); }
+        }
+
+        /* Phase 1: Classification */
+        .intel-card {
+            background: #ffffff;
+            color: #0f172a;
+            padding: 25px;
+            border-radius: 12px;
+            font-size: 1.3rem;
+            text-align: center;
+            font-weight: bold;
+            margin-bottom: 25px;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 20px rgba(255,255,255,0.1);
+        }
+
+        .swot-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .swot-btn {
+            padding: 25px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 12px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            opacity: 0.9;
+        }
+
+        .swot-btn:hover {
+            opacity: 1;
+            transform: translateY(-3px);
+            box-shadow: 0 10px 15px rgba(0,0,0,0.3);
+        }
+
+        .swot-btn small {
+            font-size: 0.85rem;
+            font-weight: normal;
+            margin-top: 8px;
+            opacity: 0.9;
+        }
+
+        .btn-s { background-color: var(--s-color); }
+        .btn-w { background-color: var(--w-color); color: #0f172a; }
+        .btn-o { background-color: var(--o-color); }
+        .btn-t { background-color: var(--t-color); }
+
+        /* Phase 2: Crossfire */
+        #phase2-container {
+            display: none;
+        }
+
+        .tows-card {
+            background: var(--panel-bg);
+            border: 2px solid #475569;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+
+        .tows-factors {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+        }
+
+        .factor-tag {
+            padding: 8px 15px;
+            border-radius: 8px;
+            font-weight: bold;
+        }
+
+        .option-btn {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            margin-bottom: 10px;
+            background: #334155;
+            color: white;
+            border: 1px solid #475569;
+            border-radius: 8px;
+            font-size: 1rem;
+            text-align: left;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .option-btn:hover {
+            background: #475569;
+            border-color: var(--s-color);
+        }
+
+        #feedback-modal {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(15, 23, 42, 0.95);
+            padding: 30px;
+            border-radius: 15px;
+            border: 2px solid var(--text-light);
+            text-align: center;
+            z-index: 1000;
+            width: 80%;
+            max-width: 500px;
+        }
+
+        .btn-start {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            background: var(--s-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.2rem;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>⚔️ SWOT 戰情室</h1>
+        <p>動態危機處理：限時分類情報，並制定交叉作戰策略</p>
+    </header>
+
+    <div id="start-screen" style="text-align: center; padding: 40px; background: var(--panel-bg); border-radius: 12px;">
+        <h2>歡迎來到企業戰情室</h2>
+        <p style="font-size: 1.1rem; line-height: 1.6; text-align: left;">
+            <strong>任務說明：</strong><br>
+            1. <strong>情報快篩：</strong> 你有 10 秒鐘將隨機出現的市場情報歸類到 S(內在優勢)、W(內在劣勢)、O(外在機會)、T(外在威脅)。<br>
+            2. <strong>策略交火：</strong> 第一階段結束後，將根據你成功收集的情報進行 TOWS 矩陣組合，請選出最適合的行動方案。
+        </p>
+        <button class="btn-start" onclick="startPhase1()">進入戰情室 (Start)</button>
+    </div>
+
+    <div id="phase1-container" style="display: none;">
+        <div class="dashboard">
+            <span>📡 攔截情報：<span id="card-counter">1/6</span></span>
+            <span>倒數：<span id="timer">10.0</span>s</span>
+            <span>積分：<span id="score">0</span></span>
+        </div>
+
+        <div class="intel-card" id="intel-text">情報載入中...</div>
+
+        <div class="swot-grid">
+            <button class="swot-btn btn-s" onclick="classify('S')">
+                S 優勢 (Strength)
+                <small>內在能力：能幫助達成目標</small>
+            </button>
+            <button class="swot-btn btn-w" onclick="classify('W')">
+                W 劣勢 (Weakness)
+                <small>內在限制：可能阻礙達成目標</small>
+            </button>
+            <button class="swot-btn btn-o" onclick="classify('O')">
+                O 機會 (Opportunity)
+                <small>外在因素：公司可以發揮優勢的機會</small>
+            </button>
+            <button class="swot-btn btn-t" onclick="classify('T')">
+                T 威脅 (Threat)
+                <small>外在因素：可能挑戰公司表現的危機</small>
+            </button>
+        </div>
+    </div>
+
+    <div id="phase2-container">
+        <div class="dashboard">
+            <span style="color: var(--s-color);">🔥 策略交火階段 (TOWS Matrix)</span>
+            <span>積分：<span id="final-score">0</span></span>
+        </div>
+        <p>請根據情報組合，提出具體的行銷策略行動：</p>
+        <div id="tows-content"></div>
+    </div>
+
+    <div id="feedback-modal">
+        <h2 id="modal-title">結果</h2>
+        <p id="modal-desc" style="font-size: 1.1rem; line-height: 1.5;"></p>
+        <button class="btn-start" style="width: auto; padding: 10px 30px;" onclick="closeModal()">繼續</button>
+    </div>
+</div>
+
+<script>
+    // 題庫設計
+    const intelCards = [
+        { id: 1, type: 'S', text: "公司剛併購了一家擁有頂尖 AI 影像辨識專利的新創團隊。", desc: "內在能力強化，屬於優勢 (S)。" },
+        { id: 2, type: 'T', text: "歐盟針對我國出口的主力電子產品，宣布下個月起實施 15% 的反傾銷稅。", desc: "外部環境法規變動，威脅公司表現 (T)。" },
+        { id: 3, type: 'W', text: "第一線客服人員流動率高達 50%，導致近期客訴處理效率嚴重低落。", desc: "內部組織與營運的限制，屬於劣勢 (W)。" },
+        { id: 4, type: 'O', text: "全球遠距辦公與混合辦公趨勢成形，帶動雲端資安軟體需求大增。", desc: "外部市場浮現的新需求，屬於機會 (O)。" },
+        { id: 5, type: 'T', text: "主要競爭對手發布了劃時代的新一代產品，且定價比我們低 20%。", desc: "外部競爭者的強勢行動，構成威脅 (T)。" },
+        { id: 6, type: 'S', text: "我們的品牌在 18-24 歲 Z 世代消費者中，擁有高達 85% 的心占率與極高的社群互動率。", desc: "內部累積的無形資產與品牌力，屬於優勢 (S)。" }
+    ];
+
+    const towsChallenges = [
+        {
+            factors: [{type: 'S', text: 'AI 影像辨識專利'}, {type: 'O', text: '雲端資安軟體需求大增'}],
+            strategy: 'SO',
+            question: "結合上述【優勢】與【機會】，我們應該採取什麼行動？",
+            options: [
+                { text: "【WT 防禦】裁撤現有軟體團隊，完全轉型賣 AI 硬體設備。", correct: false },
+                { text: "【SO 成長】利用獨家 AI 專利，快速開發並推出「具備 AI 臉部防偽功能的雲端資安軟體」，搶佔新興市場。", correct: true },
+                { text: "【ST 緩衝】將 AI 專利賣給競爭對手以換取現金。", correct: false }
+            ],
+            desc: "SO 策略 (Max-Max)：發揮內部優勢來抓住外部機會，是最具攻擊性的成長策略。"
+        },
+        {
+            factors: [{type: 'S', text: 'Z 世代超高品牌心占率'}, {type: 'T', text: '對手新產品降價 20%'}],
+            strategy: 'ST',
+            question: "面對對手的價格戰【威脅】，如何利用我們的【優勢】來反擊？",
+            options: [
+                { text: "【WO 改善】立刻跟進降價 25%，與對手進行價格血戰。", correct: false },
+                { text: "【ST 緩衝】發起「Z 世代專屬創意挑戰賽」，利用社群高互動率強化品牌情感連結，轉移消費者對價格的注意力。", correct: true },
+                { text: "【WT 防禦】退出年輕人市場，改賣高價的老年人產品。", correct: false }
+            ],
+            desc: "ST 策略 (Max-Min)：利用內部優勢來抵禦外部威脅。品牌忠誠度是抵抗價格戰的最佳武器。"
+        }
+    ];
+
+    let currentCardIndex = 0;
+    let score = 0;
+    let timeLeft = 10.0;
+    let timerInterval;
+    let currentTowsIndex = 0;
+
+    // Phase 1 Functions
+    function startPhase1() {
+        document.getElementById('start-screen').style.display = 'none';
+        document.getElementById('phase1-container').style.display = 'block';
+        
+        // 打亂題目
+        intelCards.sort(() => Math.random() - 0.5);
+        loadCard();
+    }
+
+    function loadCard() {
+        if (currentCardIndex >= intelCards.length) {
+            endPhase1();
+            return;
+        }
+        
+        const card = intelCards[currentCardIndex];
+        document.getElementById('intel-text').innerText = card.text;
+        document.getElementById('card-counter').innerText = `${currentCardIndex + 1}/${intelCards.length}`;
+        
+        timeLeft = 10.0;
+        document.getElementById('timer').innerText = timeLeft.toFixed(1);
+        document.getElementById('timer').classList.remove('timer-danger');
+        
+        clearInterval(timerInterval);
+        timerInterval = setInterval(updateTimer, 100);
+    }
+
+    function updateTimer() {
+        timeLeft -= 0.1;
+        document.getElementById('timer').innerText = timeLeft.toFixed(1);
+        
+        if (timeLeft <= 3.0) {
+            document.getElementById('timer').classList.add('timer-danger');
+        }
+        
+        if (timeLeft <= 0) {
+            clearInterval(timerInterval);
+            showModal("⏳ 情報遺失！", "時間耗盡，你未能在時限內完成分類。", false);
+        }
+    }
+
+    function classify(selectedType) {
+        clearInterval(timerInterval);
+        const card = intelCards[currentCardIndex];
+        
+        if (selectedType === card.type) {
+            let timeBonus = Math.floor(timeLeft) * 10;
+            score += (100 + timeBonus);
+            document.getElementById('score').innerText = score;
+            showModal("✅ 分類精準！", `判斷正確！獲得 100 分 + 時間獎勵 ${timeBonus} 分。<br><br>解析：${card.desc}`, true);
+        } else {
+            showModal("❌ 分類錯誤！", `這份情報屬於 <strong>${card.type}</strong>。<br><br>解析：${card.desc}`, false);
+        }
+    }
+
+    function showModal(title, desc, isCorrect) {
+        document.getElementById('modal-title').innerText = title;
+        document.getElementById('modal-title').style.color = isCorrect ? 'var(--o-color)' : 'var(--t-color)';
+        document.getElementById('modal-desc').innerHTML = desc;
+        document.getElementById('feedback-modal').style.display = 'block';
+    }
+
+    function closeModal() {
+        document.getElementById('feedback-modal').style.display = 'none';
+        
+        if (document.getElementById('phase1-container').style.display === 'block') {
+            currentCardIndex++;
+            loadCard();
+        } else if (document.getElementById('phase2-container').style.display === 'block') {
+            currentTowsIndex++;
+            loadTows();
+        }
+    }
+
+    // Phase 2 Functions
+    function endPhase1() {
+        document.getElementById('phase1-container').style.display = 'none';
+        document.getElementById('phase2-container').style.display = 'block';
+        document.getElementById('final-score').innerText = score;
+        loadTows();
+    }
+
+    function loadTows() {
+        if (currentTowsIndex >= towsChallenges.length) {
+            endGame();
+            return;
+        }
+
+        const challenge = towsChallenges[currentTowsIndex];
+        let html = `
+            <div class="tows-card">
+                <div class="tows-factors">
+                    <span class="factor-tag" style="background: var(--${challenge.factors[0].type.toLowerCase()}-color); color: #fff;">
+                        ${challenge.factors[0].type}: ${challenge.factors[0].text}
+                    </span>
+                    <span style="font-weight: bold;">✕</span>
+                    <span class="factor-tag" style="background: var(--${challenge.factors[1].type.toLowerCase()}-color); color: #fff;">
+                        ${challenge.factors[1].type}: ${challenge.factors[1].text}
+                    </span>
+                </div>
+                <h3 style="text-align:center; margin-bottom:20px;">${challenge.question}</h3>
+        `;
+
+        // 打亂選項
+        let options = [...challenge.options].sort(() => Math.random() - 0.5);
+        
+        options.forEach((opt, idx) => {
+            html += `<button class="option-btn" onclick="checkTows(${opt.correct}, '${challenge.desc}')">${idx + 1}. ${opt.text}</button>`;
+        });
+
+        html += `</div>`;
+        document.getElementById('tows-content').innerHTML = html;
+    }
+
+    function checkTows(isCorrect, desc) {
+        if (isCorrect) {
+            score += 300;
+            document.getElementById('final-score').innerText = score;
+            showModal("🎯 戰略制定成功！", `完美的交叉反擊！<br><br>${desc}`, true);
+        } else {
+            showModal("💥 戰略失誤！", `這個行動無法有效運用我們的優勢或迴避風險。<br><br>${desc}`, false);
+        }
+    }
+
+    function endGame() {
+        let rank = "";
+        if (score >= 1000) rank = "🎖️ 頂尖戰略長 (CSO)";
+        else if (score >= 600) rank = "👔 資深行銷總監";
+        else rank = "📝 見習企劃 (請再複習行銷環境分析)";
+
+        document.getElementById('phase2-container').innerHTML = `
+            <div style="text-align:center; padding: 40px; background: var(--panel-bg); border-radius: 12px; border: 2px solid var(--s-color);">
+                <h1 style="color: var(--s-color); font-size: 2.5rem;">模擬結束</h1>
+                <p style="font-size: 1.5rem;">最終戰略積分：<strong>${score}</strong></p>
+                <p style="font-size: 1.8rem; font-weight: bold; color: var(--o-color); margin: 20px 0;">${rank}</p>
+                <button class="btn-start" style="width: 250px; margin: 0 auto;" onclick="location.reload()">重新執行模擬</button>
+            </div>
+        `;
+    }
+</script>
+
+</body>
+</html>
